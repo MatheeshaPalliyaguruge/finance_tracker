@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finance Tracker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, sans-serif; background: #f5f5f5; color: #222; }
+    .container { max-width: 800px; margin: 0 auto; padding: 32px 16px; }
+    h1 { font-size: 24px; font-weight: 600; margin-bottom: 24px; }
+
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 32px; }
+    .card { background: white; border-radius: 12px; padding: 20px; border: 1px solid #eee; }
+    .card .label { font-size: 12px; color: #888; margin-bottom: 6px; }
+    .card .amount { font-size: 22px; font-weight: 600; }
+    .income { color: #1a9e6e; }
+    .expense { color: #d94f3d; }
+    .balance { color: #2563eb; }
+
+    form { background: white; border-radius: 12px; padding: 24px; border: 1px solid #eee; margin-bottom: 32px; }
+    form h2 { font-size: 16px; font-weight: 500; margin-bottom: 16px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    select, input[type="text"], input[type="number"] {
+      width: 100%; padding: 9px 12px; border: 1px solid #ddd;
+      border-radius: 8px; font-size: 14px; background: #fafafa;
+    }
+    button[type="submit"] {
+      margin-top: 4px; padding: 10px 24px; background: #2563eb;
+      color: white; border: none; border-radius: 8px; font-size: 14px; cursor: pointer;
+    }
+    button[type="submit"]:hover { background: #1d4ed8; }
+
+    .transactions { background: white; border-radius: 12px; border: 1px solid #eee; overflow: hidden; }
+    .transactions h2 { font-size: 16px; font-weight: 500; padding: 20px 24px 16px; border-bottom: 1px solid #eee; }
+    .tx-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid #f0f0f0; }
+    .tx-row:last-child { border-bottom: none; }
+    .tx-left .category { font-size: 14px; font-weight: 500; }
+    .tx-left .meta { font-size: 12px; color: #888; margin-top: 2px; }
+    .tx-right { display: flex; align-items: center; gap: 16px; }
+    .tx-amount { font-size: 15px; font-weight: 500; }
+    .delete-btn { font-size: 12px; color: #bbb; text-decoration: none; }
+    .delete-btn:hover { color: #d94f3d; }
+    .empty { padding: 32px 24px; color: #aaa; font-size: 14px; text-align: center; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Finance Tracker</h1>
+
+  <div class="cards">
+    <div class="card">
+      <div class="label">Total income</div>
+      <div class="amount income">${{ "%.2f"|format(total_income) }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Total expenses</div>
+      <div class="amount expense">${{ "%.2f"|format(total_expenses) }}</div>
+    </div>
+    <div class="card">
+      <div class="label">Balance</div>
+      <div class="amount balance">${{ "%.2f"|format(balance) }}</div>
+    </div>
+  </div>
+
+  <form action="/add" method="POST">
+    <h2>Add transaction</h2>
+    <div class="form-row">
+      <select name="type" required>
+        <option value="">Type...</option>
+        <option value="income">Income</option>
+        <option value="expense">Expense</option>
+      </select>
+      <select name="category" required>
+        <option value="">Category...</option>
+        <option>Salary</option>
+        <option>Food</option>
+        <option>Transport</option>
+        <option>Entertainment</option>
+        <option>Utilities</option>
+        <option>Shopping</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <input type="number" name="amount" placeholder="Amount (e.g. 50.00)" step="0.01" min="0" required>
+      <input type="text" name="note" placeholder="Note (optional)">
+    </div>
+    <button type="submit">Add</button>
+  </form>
+
+  <div class="transactions">
+    <h2>Transactions</h2>
+    {% if transactions %}
+      {% for tx in transactions %}
+      <div class="tx-row">
+        <div class="tx-left">
+          <div class="category">{{ tx['category'] }}{% if tx['note'] %} — {{ tx['note'] }}{% endif %}</div>
+          <div class="meta">{{ tx['type'].capitalize() }} · {{ tx['date'] }}</div>
+        </div>
+        <div class="tx-right">
+          <span class="tx-amount {{ tx['type'] == 'income' and 'income' or 'expense' }}">
+            {{ '+' if tx['type'] == 'income' else '-' }}${{ "%.2f"|format(tx['amount']) }}
+          </span>
+          <a href="/delete/{{ tx['id'] }}" class="delete-btn" onclick="return confirm('Delete this?')">delete</a>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="empty">No transactions yet. Add one above.</p>
+    {% endif %}
+  </div>
+</div>
+</body>
+</html>
